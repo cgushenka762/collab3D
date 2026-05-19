@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collab3D Editor</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.183.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.183.0/examples/jsm/"
+    }
+  }
+  </script>
+
+</head>
+<body>
+  <header id="topbar">
+    <div class="topbar-left">
+      <div class="app-brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">Collab3D</span>
+      </div>
+
+      <div class="menu-bar">
+        <details class="menu-group">
+          <summary class="menu-trigger">Файл</summary>
+          <div class="menu-dropdown">
+            <button class="menu-item" id="newSceneBtn">Нова сцена</button>
+            <button class="menu-item" id="saveSceneBtn">Зберегти сцену...</button>
+            <button class="menu-item" id="openSceneBtn">Відкрити сцену...</button>
+          </div>
+        </details>
+
+        <details class="menu-group">
+          <summary class="menu-trigger">Додати</summary>
+          <div class="menu-dropdown">
+            <button class="menu-item" id="importModel">Імпортувати GLB/GLTF</button>
+            <button class="menu-item" id="addSphere">Сфера</button>
+            <button class="menu-item" id="addCube">Куб</button>
+            <button class="menu-item" id="addRhombus">Ромб</button>
+            <button class="menu-item" id="addTriangle">Трикутник</button>
+          </div>
+        </details>
+
+        <details class="menu-group">
+          <summary class="menu-trigger">Редагувати</summary>
+          <div class="menu-dropdown">
+            <button class="menu-item" id="undoBtn">Назад</button>
+            <button class="menu-item" id="redoBtn">Вперед</button>
+            <button class="menu-item" id="cloneSelected">Клонувати</button>
+            <button class="menu-item" id="editColorBtn">Колір</button>
+            <button class="menu-item danger" id="deleteSelected">Видалити</button>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div id="status">Режим: переміщення</div>
+  </header>
+
+  <div id="axisViewport" title="Клацни по вісі або по її кінцю для швидкого переходу до виду"></div>
+
+  <button id="panelToggle" type="button" aria-label="Згорнути або розгорнути праву панель">❯</button>
+
+  <aside id="rightPanel" class="is-open">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Сцена</div>
+        <div class="panel-subtitle">Інспектор / список об'єктів</div>
+      </div>
+    </div>
+
+    <div class="panel-quick-actions" aria-label="Швидкі команди редагування">
+      <button id="panelUndoBtn" class="panel-quick-btn" type="button" title="Скасувати останню дію">
+        <span class="panel-quick-btn-icon">↶</span>
+        <span class="panel-quick-btn-text">Назад</span>
+      </button>
+      <button id="panelRedoBtn" class="panel-quick-btn panel-quick-btn-accent" type="button" title="Повернути скасовану дію">
+        <span class="panel-quick-btn-icon">↷</span>
+        <span class="panel-quick-btn-text">Вперед</span>
+      </button>
+    </div>
+
+    <details class="panel-group" open>
+      <summary class="panel-group-summary">Сцена</summary>
+      <div class="panel-group-body panel-section">
+        <div class="option-grid">
+          <label class="check-row">
+            <input id="inertiaToggle" type="checkbox" checked />
+            <span>Інерція камери</span>
+          </label>
+
+          <label class="check-row">
+            <input id="gridToggle" type="checkbox" checked />
+            <span>Показувати сітку</span>
+          </label>
+
+          <label class="check-row">
+            <input id="worldAxesToggle" type="checkbox" checked />
+            <span>Показувати осі</span>
+          </label>
+
+          <label class="check-row">
+            <input id="miniAxisToggle" type="checkbox" checked />
+            <span>Mini-axis</span>
+          </label>
+        </div>
+
+        <div class="inline-control-row">
+          <label class="inline-label" for="transformSpace">Режим обертання</label>
+          <select id="transformSpace" class="panel-select">
+            <option value="world" selected>Глобальний</option>
+            <option value="local">Локальний</option>
+          </select>
+        </div>
+
+        <div class="panel-mini-note" id="transformSpaceNote">У режимах обертання gizmo орієнтується або по сцені, або по самому об'єкту.</div>
+
+        <div class="mode-toolbar">
+          <div class="mode-item">
+            <button id="modeTranslate" class="mode-btn active">Переміщення</button>
+            <label class="mode-gizmo-toggle" title="Показувати gizmo для переміщення">
+              <input id="translateGizmoToggle" type="checkbox" checked />
+              <span>Gizmo</span>
+            </label>
+          </div>
+          <div class="mode-item">
+            <button id="modeRotate" class="mode-btn">Обертання</button>
+            <label class="mode-gizmo-toggle" title="Показувати gizmo для обертання">
+              <input id="rotateGizmoToggle" type="checkbox" checked />
+              <span>Gizmo</span>
+            </label>
+          </div>
+          <div class="mode-item">
+            <button id="modeScale" class="mode-btn">Масштаб</button>
+            <label class="mode-gizmo-toggle" title="Показувати gizmo для масштабу">
+              <input id="scaleGizmoToggle" type="checkbox" checked />
+              <span>Gizmo</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-hint">T / R / S — режими. Вводь числа напряму, крути колесико або тягни мітки X / Y / Z / Δ.</div>
+      </div>
+    </details>
+
+    <details class="panel-group" open>
+      <summary class="panel-group-summary">Список об'єктів</summary>
+      <div class="panel-group-body panel-section">
+        <label class="check-row compact">
+          <input id="showObjectUUIDs" type="checkbox" />
+          <span>Показувати UUID та внутрішній ID</span>
+        </label>
+
+        <div id="objectList" class="object-list"></div>
+      </div>
+    </details>
+
+    <details class="panel-group" open>
+      <summary class="panel-group-summary">Об'єкт</summary>
+      <div class="panel-group-body panel-section inspector-section">
+        <div id="inspectorEmpty" class="inspector-empty">Нічого не вибрано</div>
+
+        <div id="inspectorContent" class="inspector-content hidden">
+          <div class="inspector-row">
+            <div class="inspector-label">Тип</div>
+            <div id="selectedType" class="inspector-value-text">—</div>
+          </div>
+
+          <div class="inspector-row">
+            <div class="inspector-label">UUID</div>
+            <div id="selectedUUID" class="inspector-value-text monospace">—</div>
+          </div>
+
+          <div class="inspector-row">
+            <div class="inspector-label">Псевдонім</div>
+            <div id="selectedAlias" class="inspector-value-text">—</div>
+          </div>
+
+          <div class="inspector-row name-edit-row">
+            <div class="inspector-label">Назва</div>
+            <div class="name-edit-wrap">
+              <input id="selectedNameInput" class="panel-text-input" type="text" placeholder="Автоматичний псевдонім" />
+              <div class="name-edit-actions">
+                <button id="saveNameBtn" type="button" class="mini-action-btn">OK</button>
+                <button id="resetNameBtn" type="button" class="mini-action-btn muted">Alias</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-row inspector-transform-row">
+            <div class="inspector-label">Позиція</div>
+            <div class="inspector-values">
+              <label class="axis-field">
+                <span class="axis-tag axis-x drag-handle" data-group="position" data-axis="x">X</span>
+                <input class="axis-input interactive" data-group="position" data-axis="x" type="text" inputmode="decimal" value="0.000" />
+              </label>
+              <label class="axis-field">
+                <span class="axis-tag axis-y drag-handle" data-group="position" data-axis="y">Y</span>
+                <input class="axis-input interactive" data-group="position" data-axis="y" type="text" inputmode="decimal" value="0.000" />
+              </label>
+              <label class="axis-field">
+                <span class="axis-tag axis-z drag-handle" data-group="position" data-axis="z">Z</span>
+                <input class="axis-input interactive" data-group="position" data-axis="z" type="text" inputmode="decimal" value="0.000" />
+              </label>
+              <label class="axis-field axis-field-uniform">
+                <span class="axis-tag axis-all drag-handle" data-group="position" data-axis="all">Δ</span>
+                <input class="axis-input interactive axis-input-uniform" data-group="position" data-axis="all" type="text" inputmode="decimal" value="0.0" />
+              </label>
+            </div>
+            <div class="stepper-wrap">
+              <input id="positionStep" class="step-input" type="number" min="0.1" step="0.1" value="0.1" />
+            </div>
+          </div>
+
+          <div class="inspector-row inspector-transform-row">
+            <div class="inspector-label">Обертання</div>
+            <div class="inspector-values">
+              <label class="axis-field">
+                <span class="axis-tag axis-x drag-handle" data-group="rotation" data-axis="x">X</span>
+                <input class="axis-input interactive" data-group="rotation" data-axis="x" type="text" inputmode="decimal" value="0.0" />
+              </label>
+              <label class="axis-field">
+                <span class="axis-tag axis-y drag-handle" data-group="rotation" data-axis="y">Y</span>
+                <input class="axis-input interactive" data-group="rotation" data-axis="y" type="text" inputmode="decimal" value="0.0" />
+              </label>
+              <label class="axis-field">
+                <span class="axis-tag axis-z drag-handle" data-group="rotation" data-axis="z">Z</span>
+                <input class="axis-input interactive" data-group="rotation" data-axis="z" type="text" inputmode="decimal" value="0.0" />
+              </label>
+              <label class="axis-field axis-field-uniform">
+                <span class="axis-tag axis-all drag-handle" data-group="rotation" data-axis="all">Δ</span>
+                <input class="axis-input interactive axis-input-uniform" data-group="rotation" data-axis="all" type="text" inputmode="decimal" value="0.0" />
+              </label>
+            </div>
+            <div class="stepper-wrap stepper-wrap-unit">
+              <input id="rotationStep" class="step-input" type="number" min="1" step="1" value="1" />
+              <span class="step-unit">°</span>
+            </div>
+          </div>
+
+          <div class="inspector-row inspector-transform-row">
+            <div class="inspector-label">Масштаб</div>
+            <div class="inspector-values">
+              <label class="axis-field">
+                <span class="axis-tag axis-x drag-handle" data-group="scale" data-axis="x">X</span>
+                <input class="axis-input interactive" data-group="scale" data-axis="x" type="text" inputmode="decimal" value="1.000" />
+              </label>
+              <label class="axis-field">
+                <span class="axis-tag axis-y drag-handle" data-group="scale" data-axis="y">Y</span>
+                <input class="axis-input interactive" data-group="scale" data-axis="y" type="text" inputmode="decimal" value="1.000" />
+              </label>
+              <label class="axis-field">
+                <span class="axis-tag axis-z drag-handle" data-group="scale" data-axis="z">Z</span>
+                <input class="axis-input interactive" data-group="scale" data-axis="z" type="text" inputmode="decimal" value="1.000" />
+              </label>
+              <label class="axis-field axis-field-uniform">
+                <span class="axis-tag axis-all drag-handle" data-group="scale" data-axis="all">Δ</span>
+                <input class="axis-input interactive axis-input-uniform" data-group="scale" data-axis="all" type="text" inputmode="decimal" value="0.0" />
+              </label>
+            </div>
+            <div class="stepper-wrap">
+              <input id="scaleStep" class="step-input" type="number" min="0.1" step="0.1" value="0.1" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </aside>
+
+  <input id="modelFileInput" type="file" accept=".glb,.gltf" />
+  <input id="colorPicker" type="color" value="#ffffff" />
+  <input id="sceneFileInput" type="file" accept=".json,.collab3d.json,application/json" hidden />
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
