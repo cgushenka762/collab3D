@@ -451,7 +451,7 @@ async function loadUndoRedoMeta() {
       pointer = -1;
     }
 
-    // Жорстко обрізаємо історію до HISTORY_LIMIT, якщо вона вже розрослася.
+    // Обрізаємо історію до HISTORY_LIMIT, якщо вона вже розрослася.
     let historyWasTrimmed = false;
     if (history.length > HISTORY_LIMIT) {
       const overflow = history.length - HISTORY_LIMIT;
