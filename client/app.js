@@ -53,7 +53,7 @@ function sendOperation(op) {
   /**
    * Відправляє одну "операцію" на сервер по WebSocket.
    * Це єдина точка, де ми серіалізуємо дані в JSON і робимо socket.send().
-   * Важливо: якщо socket ще не OPEN, функція нічого не робить — це захист від помилок при старті/перепідключенні.
+   * Якщо socket ще не OPEN, функція нічого не робить — це захист від помилок при старті/перепідключенні.
    */
   if (!socket || socket.readyState !== WebSocket.OPEN) {
     setSyncState(healthOk ? "reconnecting" : "offline");
@@ -354,7 +354,7 @@ function getSelectableRoot(obj) {
   /**
    * Після raycast ми часто потрапляємо не в root-об'єкт, а в дочірній Mesh (особливо в GLTF-моделей).
    * Ця функція "піднімається" вгору по parent, поки не знайде вузол з userData.id.
-   * userData.id — це наш стабільний ідентифікатор об'єкта для колаборації (WS) і меню.
+   * userData.id — це стабільний ідентифікатор об'єкта для колаборації (WS) і меню.
    */
   let cur = obj;
   while (cur && !cur.userData?.id) cur = cur.parent;
@@ -452,7 +452,6 @@ function updateTransformControlsForMode() {
 
   /**
    * Керує видимістю/активністю gizmo (TransformControls) залежно від поточного режиму.
-   * Робимо це максимально явно, щоб чекбокси і режими гарантовано відображались у сцені.
    */
   const gizmoEnabled = isGizmoEnabledForMode(currentMode);
 
@@ -482,10 +481,7 @@ function updateTransformControlsForMode() {
 }
 
 /**
- * "Товсте" попадання по лініях gizmo helper.
- * Якщо threshold замалий, буває так:
- * - вісь світиться (hover спрацював)
- * - але при кліку детекція гізмо зривається
+ * Більш "товсте" попадання по лініях gizmo helper.
  */
 const gizmoTestRaycaster = new THREE.Raycaster();
 gizmoTestRaycaster.params.Line = { threshold: 0.6 };
@@ -736,7 +732,7 @@ function createPrimitiveMesh(type, color) {
    * Підтримуються:
    * - cube      -> BoxGeometry
    * - sphere    -> SphereGeometry
-   * - rhombus   -> OctahedronGeometry (візуально схоже на "ромб")
+   * - rhombus   -> OctahedronGeometry 
    * - triangle  -> TetrahedronGeometry
    */
   let geometry;
@@ -1209,7 +1205,6 @@ function setStatus(text) {
 
   /**
    * Оновлює статусний текст у UI (наприклад: WS підключено, режим, upload тощо).
-   * Це чисто UI-функція, на логіку сцени не впливає.
    */
   statusEl.textContent = text;
 }
@@ -1226,7 +1221,7 @@ function ensureSyncIndicator() {
 
   syncIndicatorRoot = document.createElement("div");
   syncIndicatorRoot.id = "syncIndicator";
-  Object.assign(syncIndicatorRoot.style, {
+  Object.assign(syncIndicatorRoot.style, {   
     display: "inline-flex",
     alignItems: "center",
     gap: "8px",
@@ -1526,7 +1521,7 @@ function getInspectorTypeLabel(obj) {
 }
 
 function getTransformSpaceLabel(value = transformSpaceEl?.value || transformControls.space || "world") {
-  return value === "local" ? "локальний" : "світовий";
+  return value === "local" ? "локальний" : "глобальний";
 }
 
 /**
